@@ -2,16 +2,43 @@
 
 A demonstration application showcasing Beam Health-style healthcare automation, specifically an **AI-powered Eligibility Assistant** that helps clinic staff understand patient insurance eligibility.
 
-> **📋 Demo Note**: This MVP includes a pre-configured OpenAI API key for immediate testing. No additional API key setup required for CEO/CTO review.
+> **📋 Demo Note**: This MVP includes a pre-configured OpenAI API key for immediate testing. No additional API key setup required for review.
 
 ## What This Demo Shows
 
 This MVP demonstrates:
 
 1. **Data Ontology**: Raw EMR/EHR JSON data (patients, appointments, insurances) ingested into a canonical Django ORM model
-2. **Schedule View**: View and scheudle appointments with patient and insurance details
+2. **Schedule View**: View and schedule appointments with patient and insurance details
 3. **Eligibility Assistant**: AI-powered (GPT) explanations of insurance eligibility, including staff-facing explanations and patient-friendly messages
 4. **Patients DataGrid**: Simple patient list using MUI DataGrid
+
+## Architectural Rationale: Ontology-Driven Data Modeling
+
+Based on my conversation with Sas—where he noted that different medical practices often use inconsistent naming conventions and data structures—I introduced a lightweight Palantir-style ontology layer into this demo.
+
+Although a persistent database wasn't strictly required for the exercise, I intentionally mapped the provided JSON files into Django ORM models to demonstrate how heterogeneous practice data can be normalized into a consistent, typed schema (`Patient`, `Appointment`, `InsuranceCoverage`, etc.) that AI agents can reliably reason over.
+
+This ontology serves as a canonical backend layer that:
+- **Simplifies ingestion** from diverse EMR sources
+- **Preserves provenance** via `raw_source` and `source_system` fields
+- **Supports connected workflows** like eligibility explanations
+
+It also maps naturally to Beam's roadmap by enabling agents to scale across practices and EHRs without reworking downstream logic.
+
+**Explicit Assumption:** Entries in `appointments.json` containing a `patient_id` are treated as foreign key references to corresponding records in `patients.json`. Similarly, `insurance.id` maps to `patient.id` to establish coverage relationships.
+
+## Technical Decisions & Trade-offs
+
+| Decision | Rationale | Trade-off |
+|----------|-----------|-----------|
+| **Django ORM over raw JSON** | Enables validation, relationships, and query optimization; mirrors production patterns | Added complexity for a demo, but demonstrates scalable architecture |
+| **django-ninja over DRF** | Faster, type-safe, auto-generates OpenAPI docs; aligns with modern Python (Pydantic) | Less ecosystem maturity than DRF, but better developer experience |
+| **SQLite over PostgreSQL** | Zero-config setup for reviewers; schema is Postgres-compatible | No production deployment, but migration path is trivial |
+| **GPT-4o-mini over GPT-4o** | 10x cheaper, sufficient for structured eligibility explanations | Slightly less nuanced responses, acceptable for demo scope |
+| **Synchronous LLM calls** | Simpler implementation; acceptable latency for single-user demo | Would need async/Celery for production multi-user scenarios |
+| **Axios over fetch** | Consistent error handling, request/response interceptors, cleaner syntax | Additional dependency, but standard in production React apps |
+| **State-based routing over React Router** | Faster to implement for 2-view demo; reduces bundle size | Not scalable for larger apps; explicit out-of-scope decision |
 
 ## Tech Stack
 
@@ -177,6 +204,24 @@ The demo includes 5 patients, 5 insurance records, and 5 appointments:
 5. **Write Operations**: Demo includes appointment scheduling functionality; no email sending implemented
 6. **Axios API Layer**: All frontend API calls use axios for consistent error handling
 
+## LLM Integration Details
+
+### Prompt Engineering Approach
+The eligibility assistant uses a **structured output prompt** that:
+1. Provides full context (patient, appointment, insurance) as JSON
+2. Requests specific output format (staff explanation, actions, patient message)
+3. Handles edge cases explicitly (missing insurance, unknown eligibility)
+
+### Reliability Patterns
+- **Graceful degradation**: If OpenAI returns malformed JSON or times out, the system returns a sensible fallback response rather than failing
+- **Audit trail**: Every LLM call is logged with timestamp, model, full prompt, and raw response for debugging and compliance
+- **Token efficiency**: Context is pre-structured to minimize token usage while maximizing response quality
+
+### Cost Control
+- Model: `gpt-4o-mini` (~$0.15/1M input tokens vs $2.50 for gpt-4o)
+- Average call: ~800 tokens → ~$0.0001 per eligibility check
+- Demo budget: $5 cap ≈ 50,000 eligibility checks
+
 ## Environment Variables
 
 The project uses a `.env` file for configuration. See `.env.example` for the template with all available options.
@@ -333,7 +378,6 @@ All tests use Django's built-in testing framework with no additional dependencie
 
 ## What's NOT in Scope
 
-- ❌ SOAP notes / clinical documentation
 - ❌ Any LLM features other than Eligibility Assistant
 - ❌ React Router (uses simple state-based view switching)
 - ❌ Authentication/authorization
@@ -342,9 +386,27 @@ All tests use Django's built-in testing framework with no additional dependencie
 - ❌ Multi-tenancy enforcement
 - ❌ Production deployment configuration
 
+## If I Had More Time
+
+### High-Value Additions (4-8 hours each)
+- **Batch eligibility checking**: Pre-compute eligibility for all appointments on schedule load, reducing per-click latency
+- **WebSocket updates**: Real-time schedule sync when appointments are booked/cancelled
+- **Patient search**: Typeahead search in scheduling dialog with debounced API calls
+- **Email integration**: Actual SendGrid/SES integration for patient messages (currently UI-only)
+
+### Architectural Improvements
+- **Multi-practice support**: Scope all queries by `practice_id`, add practice selector to UI
+- **FHIR compatibility**: Map ontology models to FHIR R4 resources for standards compliance
+- **Async LLM pipeline**: Celery tasks for eligibility checks with polling/WebSocket for results
+
+### Testing Improvements
+- **Frontend tests**: Jest + React Testing Library for component coverage
+- **Integration tests**: Playwright E2E for critical user flows
+- **LLM response mocking**: Deterministic tests for prompt variations
+
 ## Post-Demo Security Checklist
 
-After the CEO/CTO review period, complete these security tasks:
+After the review period, complete these security tasks:
 
 - [ ] **Regenerate OpenAI API Key**: Visit [OpenAI Dashboard](https://platform.openai.com/api-keys) and create a new key
 - [ ] **Update .env.example**: Replace demo key with placeholder `your-openai-api-key-here`
