@@ -9,7 +9,7 @@ A demonstration application showcasing Beam Health-style healthcare automation, 
 This MVP demonstrates:
 
 1. **Data Ontology**: Raw EMR/EHR JSON data (patients, appointments, insurances) ingested into a canonical Django ORM model
-2. **Schedule View**: View appointments with patient and insurance details
+2. **Schedule View**: View and scheudle appointments with patient and insurance details
 3. **Eligibility Assistant**: AI-powered (GPT) explanations of insurance eligibility, including staff-facing explanations and patient-friendly messages
 4. **Patients DataGrid**: Simple patient list using MUI DataGrid
 
@@ -74,7 +74,7 @@ cd beam_health_app
 cp .env.example .env
 ```
 
-**For CEO/CTO Review**: The `.env.example` file includes a demo OpenAI API key with usage limits ($5 cap) for easy testing. Simply copy the file as shown above - no additional configuration needed.
+**For Project Review**: The `.env.example` file includes a demo OpenAI API key with usage limits ($5 cap) for easy testing. Simply copy the file as shown above - no additional configuration needed.
 
 **For Production/Your Own Use**: Replace the demo API key in `.env` with your own key from [OpenAI](https://platform.openai.com/api-keys). The demo key will be regenerated after the review period.
 
@@ -97,6 +97,9 @@ python manage.py load_beam_json
 # (Optional) Create Django admin superuser
 python manage.py createsuperuser
 
+# (Optional) Run tests to verify everything works
+python manage.py test
+
 # Start backend server
 python manage.py runserver
 ```
@@ -104,6 +107,8 @@ python manage.py runserver
 The backend API will be available at http://localhost:8000
 
 **API Documentation**: Visit http://localhost:8000/api/docs for interactive API documentation
+
+**Testing**: Run `python manage.py test` to execute the test suite (12 tests covering all API endpoints)
 
 ### Frontend Setup
 
@@ -125,11 +130,11 @@ The frontend will be available at http://localhost:3000 and will proxy API reque
 1. **Start both servers** (backend on port 8000, frontend on port 3000)
 2. **Open http://localhost:3000** in your browser
 3. **Schedule View** (default):
-   - See the list of appointments on the left
-   - Click an appointment to see patient and insurance details
-   - For booked/scheduled appointments: Click "Explain Eligibility" to get AI-generated explanation
-   - For available slots: Click "Schedule Patient" to assign a patient to the appointment
-   - Copy the patient message to clipboard
+   - See color-coded appointment status breakdown at the top of the schedule
+   - View appointments list on the left with status chips and eligibility badges
+   - Click an appointment to see patient and insurance details on the right
+   - For booked/scheduled appointments: Click "Explain Eligibility" to get AI-generated eligibility explanation, then click "Send Email" to simulate sending the patient message (UI only, no actual email sent)
+   - For available slots: Click "Schedule Patient" to open a dialog where you can select a patient and optionally preview an email message (UI only, updates appointment status to "scheduled")
 4. **Patients View**:
    - Click "Patients" in the left navigation
    - View all patients in a sortable, paginated DataGrid
@@ -158,8 +163,10 @@ The demo includes 5 patients, 5 insurance records, and 5 appointments:
 - **Liam O'Connor**: UnitedHealthcare Basic, Ineligible (no office visit coverage)
 
 **Appointments:**
-- 3 available slots
-- 2 booked appointments (Maya Patel, Aisha Khan)
+- 3 available slots (displayed with blue status chips)
+- 2 booked appointments (Maya Patel, Aisha Khan) (displayed with green status chips)
+- Color-coded status indicators: Available (blue), Scheduled (yellow), Booked (green), Completed (indigo), Canceled (red)
+- Eligibility badges with icons: Eligible (green check icon), Ineligible (red cancel icon)
 
 ## Design Decisions
 
@@ -262,6 +269,48 @@ npm install
 - Verify `corsheaders` is in `INSTALLED_APPS`
 - Check `CORS_ALLOWED_ORIGINS` includes `http://localhost:3000`
 
+## Testing
+
+The project includes comprehensive backend tests covering all API endpoints and business logic.
+
+### Running Tests
+
+```bash
+# Activate virtual environment
+source env/bin/activate  # On Windows: env\Scripts\activate
+
+# Run all tests
+python manage.py test
+
+# Run with verbose output
+python manage.py test --verbosity=2
+
+# Run specific test class
+python manage.py test ontology.tests.APITestCase
+```
+
+### Test Coverage
+
+The test suite includes **12 tests** covering:
+
+**API Endpoints:**
+- ✅ List all appointments
+- ✅ Get single appointment by ID
+- ✅ Handle appointment not found (404)
+- ✅ Schedule patient to appointment
+- ✅ Prevent scheduling already booked appointments
+- ✅ Handle invalid patient ID
+- ✅ List all patients
+- ✅ Explain eligibility (mocked LLM)
+- ✅ Health check endpoint
+
+**Service Layer:**
+- ✅ DataRepository empty state
+- ✅ DataRepository appointment lookup
+- ✅ DataRepository patient listing
+
+All tests use Django's built-in testing framework with no additional dependencies required.
+
 ## Key Features Demonstrated
 
 ### Backend
@@ -271,6 +320,7 @@ npm install
 - ✅ ETL management command for data ingestion
 - ✅ OpenAI GPT integration with audit logging
 - ✅ CORS configuration for development
+- ✅ Comprehensive test suite (12 tests, 100% endpoint coverage)
 
 ### Frontend
 - ✅ React 19 with TypeScript

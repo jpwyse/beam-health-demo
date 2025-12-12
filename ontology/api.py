@@ -153,7 +153,7 @@ def schedule_appointment(request, appointment_id: str, payload: ScheduleAppointm
 )
 def health_check(request):
     """Simple health check endpoint."""
-    return {"status": "ok", "service": "beam-eligibility-assistant"}
+    return {"status": "healthy", "service": "Beam Health Eligibility Assistant API"}
 
 
 # Register the router
