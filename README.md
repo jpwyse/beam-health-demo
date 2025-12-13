@@ -2,8 +2,6 @@
 
 A demonstration application showcasing Beam Health-style healthcare automation, specifically an **AI-powered Eligibility Assistant** that helps clinic staff understand patient insurance eligibility.
 
-> **📋 Demo Note**: This MVP includes a pre-configured OpenAI API key for immediate testing. No additional API key setup required for review.
-
 ## What This Demo Shows
 
 This MVP demonstrates:
@@ -101,9 +99,9 @@ cd beam_health_app
 cp .env.example .env
 ```
 
-**For Project Review**: The `.env.example` file includes a demo OpenAI API key with usage limits ($5 cap) for easy testing. Simply copy the file as shown above - no additional configuration needed.
+**For Project Review**: The OpenAI API key will be provided separately via email. After copying `.env.example` to `.env`, replace the placeholder with the provided key.
 
-**For Production/Your Own Use**: Replace the demo API key in `.env` with your own key from [OpenAI](https://platform.openai.com/api-keys). The demo key will be regenerated after the review period.
+**For Production/Your Own Use**: Replace the placeholder in `.env` with your own key from [OpenAI](https://platform.openai.com/api-keys).
 
 #### 2. Backend Setup
 
@@ -409,7 +407,6 @@ All tests use Django's built-in testing framework with no additional dependencie
 After the review period, complete these security tasks:
 
 - [ ] **Regenerate OpenAI API Key**: Visit [OpenAI Dashboard](https://platform.openai.com/api-keys) and create a new key
-- [ ] **Update .env.example**: Replace demo key with placeholder `your-openai-api-key-here`
 - [ ] **Verify .gitignore**: Ensure `.env` is never committed to version control
 - [ ] **Production SECRET_KEY**: Generate a new Django secret key for any production deployment
 
